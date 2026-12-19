@@ -25,6 +25,7 @@ const NAV_ITEMS: &[NavItem] = &[
     NavItem { id: "wifi", label: "Wi-Fi", heading: "Wi-Fi", badge_rgb: (0x00, 0x7B, 0xFF), icon_svg: icons::WIFI, group: 0 },
     NavItem { id: "bluetooth", label: "Bluetooth", heading: "Bluetooth", badge_rgb: (0x00, 0x7B, 0xFF), icon_svg: icons::BLUETOOTH, group: 0 },
     NavItem { id: "network", label: "Network", heading: "Network", badge_rgb: (0x00, 0x7B, 0xFF), icon_svg: icons::GLOBE, group: 0 },
+    NavItem { id: "handshake", label: "Handshake", heading: "Handshake", badge_rgb: (0x00, 0x66, 0xDB), icon_svg: icons::HANDSHAKE, group: 0 },
     NavItem { id: "general", label: "General", heading: "General", badge_rgb: (0xAE, 0xAE, 0xAE), icon_svg: icons::COG, group: 1 },
     NavItem { id: "appearance", label: "Appearance", heading: "Appearance", badge_rgb: (0x00, 0x00, 0x00), icon_svg: icons::SWATCH, group: 1 },
     NavItem { id: "display", label: "Display", heading: "Display", badge_rgb: (0x00, 0x7B, 0xFF), icon_svg: icons::SUN, group: 1 },
@@ -214,6 +215,7 @@ fn build_ui(app: &gtk::Application, initial_page: &str) {
     stack.add_named(&pages::wifi_page(), "wifi");
     stack.add_named(&pages::bluetooth_page(), "bluetooth");
     stack.add_named(&pages::network_page(), "network");
+    stack.add_named(&pages::handshake_page(), "handshake");
     stack.add_named(&pages::general_page(), "general");
     stack.add_named(&pages::appearance_page(), "appearance");
     stack.add_named(&pages::display_page(), "display");

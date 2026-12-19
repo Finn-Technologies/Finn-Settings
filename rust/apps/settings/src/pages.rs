@@ -733,12 +733,13 @@ fn handshake_config_path() -> std::path::PathBuf {
     base.join("finnshare").join("config.toml")
 }
 
-fn read_handshake_facts() -> (String, String, bool) {
+fn read_handshake_facts() -> (String, String, bool, bool) {
     let host = system_info::read_hostname().unwrap_or_else(|| "This device".into());
     let mut alias = host.clone();
     let mut download = std::env::var("HOME")
         .map(|h| format!("{h}/Downloads/finnshare"))
         .unwrap_or_else(|_| "~/Downloads/finnshare".into());
+    let mut enabled = true;
     if let Ok(text) = std::fs::read_to_string(handshake_config_path()) {
         let mut section = String::new();
         for raw in text.lines() {
@@ -752,18 +753,29 @@ fn read_handshake_facts() -> (String, String, bool) {
             }
             if let Some((key, value)) = line.split_once('=') {
                 let key = key.trim();
-                let val = value.trim().trim_matches('"').to_string();
+                let val = value.trim();
                 if section.is_empty() {
                     if key == "alias" && !val.is_empty() {
-                        alias = val;
+                        alias = val.trim_matches('"').to_string();
                     } else if key == "download_dir" && !val.is_empty() {
-                        download = val.replace("~", &std::env::var("HOME").unwrap_or_default());
+                        download = val.trim_matches('"').replace("~", &std::env::var("HOME").unwrap_or_default());
+                    } else if key == "enabled" {
+                        enabled = val != "false";
                     }
                 }
             }
         }
     }
-    (alias, download, handshake_socket_path().exists())
+    (alias, download, handshake_socket_path().exists(), enabled)
+}
+
+fn set_handshake_enabled(enabled: bool) {
+    let _ = Command::new("finnshare")
+        .args(["settings", "--enabled", if enabled { "on" } else { "off" }])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 }
 
 fn launch_handshake(args: &'static [&'static str]) -> Result<(), String> {
@@ -789,48 +801,15 @@ pub fn handshake_page() -> gtk::Widget {
             for c in box_ref.children() {
                 box_ref.remove(&c);
             }
-            let (alias, download, running) = read_handshake_facts();
+            let (alias, download, running, enabled) = read_handshake_facts();
 
-            let banner = GlassCard::with_radius(8.0);
+            let banner = GlassCard::new();
             banner.widget().set_margin_top(0);
             let row = Box::new(Orientation::Horizontal, 12);
             row.set_margin_start(14);
             row.set_margin_end(14);
-            row.set_margin_top(14);
-            row.set_margin_bottom(14);
-
-            let mark = DrawingArea::new();
-            mark.set_size_request(42, 42);
-            mark.set_valign(Align::Center);
-            mark.connect_draw(|w, cr| {
-                let scale = w.scale_factor().max(1);
-                let a = preferences::accent_rgba();
-                cr.arc(21.0, 21.0, 21.0, 0.0, std::f64::consts::TAU);
-                cr.set_source_rgba(a.0, a.1, a.2, if preferences::is_dark() { 0.22 } else { 0.12 });
-                let _ = cr.fill();
-                if let Some(pb) = media::render_svg_bytes_tinted_cached(
-                    "settings-handshake",
-                    icons::HANDSHAKE,
-                    22,
-                    22,
-                    scale,
-                    (
-                        (a.0 * 255.0).round().clamp(0.0, 255.0) as u8,
-                        (a.1 * 255.0).round().clamp(0.0, 255.0) as u8,
-                        (a.2 * 255.0).round().clamp(0.0, 255.0) as u8,
-                        255,
-                    ),
-                ) {
-                    cr.save().ok();
-                    cr.translate(10.0, 10.0);
-                    cr.scale(1.0 / f64::from(scale), 1.0 / f64::from(scale));
-                    cr.set_source_pixbuf(&pb, 0.0, 0.0);
-                    let _ = cr.paint();
-                    cr.restore().ok();
-                }
-                glib::Propagation::Proceed
-            });
-            preferences::repaint_on_change(&mark);
+            row.set_margin_top(12);
+            row.set_margin_bottom(12);
 
             let text = Box::new(Orientation::Vertical, 3);
             text.set_valign(Align::Center);
@@ -852,13 +831,21 @@ pub fn handshake_page() -> gtk::Widget {
                 let _ = launch_handshake(&["--share"]);
             });
 
-            row.pack_start(&mark, false, false, 0);
             row.pack_start(&text, true, true, 0);
             row.pack_end(&share, false, false, 0);
             banner.add(&row);
             box_ref.pack_start(banner.widget(), false, false, 0);
 
             let facts = GlassRowGroup::new();
+            let sharing_row = Box::new(Orientation::Horizontal, 10);
+            sharing_row.set_height_request(24);
+            let sharing_lbl = Label::new(Some("Nearby sharing"));
+            sharing_lbl.set_xalign(0.0);
+            let sharing_sw = GlassSwitch::new(enabled);
+            sharing_sw.on_changed(move |on| set_handshake_enabled(on));
+            sharing_row.pack_start(&sharing_lbl, true, true, 0);
+            sharing_row.pack_end(sharing_sw.widget(), false, false, 0);
+            facts.add_row(&sharing_row);
             facts.add_row(&key_value_row(
                 "Service",
                 if running { "Running" } else { "Not running" },
@@ -881,10 +868,7 @@ pub fn handshake_page() -> gtk::Widget {
                 let _ = launch_handshake(&["--airplay"]);
             });
             let action_row = Box::new(Orientation::Horizontal, 8);
-            action_row.set_margin_start(10);
-            action_row.set_margin_end(10);
-            action_row.set_margin_top(10);
-            action_row.set_margin_bottom(10);
+            action_row.set_height_request(32);
             action_row.pack_start(&pair_show, false, false, 0);
             action_row.pack_start(&pair_enter, false, false, 0);
             action_row.pack_start(&airplay, false, false, 0);

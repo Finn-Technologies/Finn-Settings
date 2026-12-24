@@ -21,8 +21,12 @@ Designed to live standalone as `Settings` (path deps point to `../../ui`, `../..
 
 This branch contains a separate Wayland client under `rust/native-settings`.
 Check out the local FinnOS-SDK branch `codex/rust-settings-parity` at
-`40f0bc9` alongside this checkout. Run
+`35a8863` alongside this checkout. Run
 `cargo test --locked --manifest-path rust/native-settings/Cargo.toml` or
 `cargo run --locked --manifest-path rust/native-settings/Cargo.toml`.
 The existing workspace and its published SDK pin are unchanged.
 This preview still needs desktop integration, accessibility and localization verification.
+
+Native Sound uses five 32-pixel interface sound rows. The unavailable rows
+do not modify preferences. The separate output section uses the live
+default sink when accessible. Other destinations still use the broker.

@@ -21,7 +21,7 @@ Designed to live standalone as `Settings` (path deps point to `../../ui`, `../..
 
 This branch contains a separate Wayland client under `rust/native-settings`.
 Check out the local FinnOS-SDK branch `codex/rust-settings-parity` at
-`35a8863` alongside this checkout. Run
+`08d0fa4` alongside this checkout. Run
 `cargo test --locked --manifest-path rust/native-settings/Cargo.toml` or
 `cargo run --locked --manifest-path rust/native-settings/Cargo.toml`.
 The existing workspace and its published SDK pin are unchanged.

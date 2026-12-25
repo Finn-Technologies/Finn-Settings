@@ -5,10 +5,10 @@ edition = "2021"
 publish = false
 
 [dependencies]
-finn-native = { path = "../../../FinnOS-SDK/rust/native" }
-finn-system = { path = "../../../FinnOS-SDK/rust/system" }
+finn-native = { git = "https://github.com/Finn-Technologies/FinnOS-SDK", rev = "2160be198d3241ec7c64f97756c22450630818e1" }
+finn-system = { git = "https://github.com/Finn-Technologies/FinnOS-SDK", rev = "2160be198d3241ec7c64f97756c22450630818e1" }
 rustix = { version = "1", features = ["fs"] }
-finn-session-client = { path = "../../../FinnOS-SDK/rust/session" }
+finn-session-client = { git = "https://github.com/Finn-Technologies/FinnOS-SDK", rev = "2160be198d3241ec7c64f97756c22450630818e1" }
 
 [workspace]
 resolver = "2"
